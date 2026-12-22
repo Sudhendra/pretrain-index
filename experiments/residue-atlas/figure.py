@@ -95,11 +95,15 @@ def figure(directory=Path("results")):
     fig.text(
         0.17,
         0.055,
-        "Position in the deposited sequence. Dashed lines bound the primary evaluation region.",
+        "Position in the deposited sequence. Vertical lines bound the primary evaluation region.",
         size=10,
     )
     fig.savefig(directory / "example.svg", metadata={"Date": None})
     plt.close(fig)
+    svg = directory / "example.svg"
+    svg.write_text(
+        "\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n"
+    )
 
     # Descriptive sensitivity analysis. No retraining or selection.
     reference = {p["original"]: p for p in pairs}
