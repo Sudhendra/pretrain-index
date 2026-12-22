@@ -1,0 +1,38 @@
+{
+  "protein-language-model-pretraining-esm": {
+    "file": "techniques/scientific-robotics/protein-language-model-pretraining-esm.md",
+    "tier": "T1_replicated_ablation",
+    "use": "embeddings.encoder, frozen representation",
+    "sha256": "e64bcee0852f6f09db392766593343e570b00eac637fd7b3902752bb2fa1cf6a"
+  },
+  "pre-ln-rmsnorm": {
+    "file": "techniques/residual-normalization/pre-ln-rmsnorm.md",
+    "tier": "T1_replicated_ablation",
+    "use": "model.Residual.norm",
+    "sha256": "f03b1d04daff66b9ecda1aa640bd647d6ab10b7bb7f44bdebb9b8e06986cfe3e"
+  },
+  "swiglu-and-gated-ffns": {
+    "file": "techniques/ffn-activations/swiglu-and-gated-ffns.md",
+    "tier": "T1_replicated_ablation",
+    "use": "model.Residual.forward, local convolutional adaptation",
+    "sha256": "33dfd22e787b30ee4a4fe923e6504c0fa0cdcae52d6001a9bed26a1fa7f84dc0"
+  },
+  "adamw-decoupled": {
+    "file": "techniques/optimizers/adamw-decoupled.md",
+    "tier": "T1_replicated_ablation",
+    "use": "model.optimizer",
+    "sha256": "cf48bd0e8a63224fa9a046196362270d9f48882eafd01f97a8e72f0d0f4aea43"
+  },
+  "cosine-lr-schedule": {
+    "file": "techniques/schedules-batching/cosine-lr-schedule.md",
+    "tier": "T1_replicated_ablation",
+    "use": "model.schedule",
+    "sha256": "065d1221532e4bf8ee34395cc86089d27f30e1c59a514ac708deab6a70ccf8bd"
+  },
+  "fp32-precision-islands-and-wd-masks": {
+    "file": "techniques/training-stability/fp32-precision-islands-and-wd-masks.md",
+    "tier": "T4_practitioner_lore",
+    "use": "model.optimizer, weight-decay mask and fp32 head",
+    "sha256": "3001dcf541c747a2d80812919a18605d871419d1e064237b429090a6d5e027f9"
+  }
+}

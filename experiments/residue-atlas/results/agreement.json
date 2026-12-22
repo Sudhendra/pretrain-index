@@ -1,0 +1,18 @@
+{
+  "interior": {
+    "pairs": 95,
+    "pairs_with_disagreement": 35,
+    "positions": 22393,
+    "missing_in_either": 893,
+    "missing_in_both": 651,
+    "discordant": 242
+  },
+  "all": {
+    "pairs": 95,
+    "pairs_with_disagreement": 60,
+    "positions": 24293,
+    "missing_in_either": 1627,
+    "missing_in_both": 1278,
+    "discordant": 349
+  }
+}
