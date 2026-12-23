@@ -211,8 +211,9 @@ function main() {
   writeJsonl(resolve(outDir, "data/open_problems.jsonl"), openProblemRows);
   writeJsonl(resolve(outDir, "data/sources.jsonl"), sourceRows);
 
-  // Copy core provenance files
-  for (const f of ["CITATION.cff", "SOURCES.md", "AGENTS.md", "taxonomy.yaml", "LICENSE"]) {
+  // This export contains the CC0 corpus. The root LICENSE covers the software.
+  copyFileSync(resolve(ROOT_DIR, "LICENSES/CC0-1.0.txt"), resolve(outDir, "LICENSE"));
+  for (const f of ["CITATION.cff", "SOURCES.md", "AGENTS.md", "taxonomy.yaml"]) {
     copyFileSync(resolve(ROOT_DIR, f), resolve(outDir, f));
   }
 
