@@ -551,6 +551,13 @@ describe("pretrain-index corpus & engine", () => {
         const report = await call("recommend_for_setup", { ...filters, budget_mode });
         assert.deepEqual(report, { ...expected, applied_filters: filters, resolved_aliases: { budget_mode: budget_mode + " -> wall-clock" } });
       }
+      for (const input of [exclude_ids.join(", "), [exclude_ids.slice(0, 2).join(","), exclude_ids[2]]]) {
+        const report = await call("recommend_for_setup", { ...filters, exclude_ids: input });
+        assert.deepEqual(report.stack_check.checked_ids, expected.stack_check.checked_ids);
+        assert.deepEqual(report.applied_filters.exclude_ids, exclude_ids);
+        assert.deepEqual(report.setup.exclude_ids, exclude_ids);
+      }
+      await call("recommend_for_setup", { exclude_ids: "qk-norm, ,muon-optimizer" }, /empty technique ID/);
       const first = await call("recommend_for_setup", { exclude_ids: exclude_ids[0], limit: 1, budget_mode: "wall-clock" });
       assert.deepEqual(first.stack_check.checked_ids, [exclude_ids[1]]);
       await call("recommend_for_setup", { budget_mode: "free" }, /Unknown budget_mode/);

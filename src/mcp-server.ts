@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
-import { normalizeFilters, type FilterInput } from "./filters.ts";
+import { normalizeFilters, parseList, type FilterInput } from "./filters.ts";
 import { notFound, suggestIds, techniqueView } from "./retrieval.ts";
 import type { CatalogStore, StaticAssetProvider, TechniqueCard } from "./store.ts";
 
@@ -391,7 +391,7 @@ export function createMcpServer(store: CatalogStore, assets?: StaticAssetProvide
         ...setupFields,
         category: idList.describe("Include any primary or secondary category ID"),
         exclude_categories: idList.describe("Exclude matching category IDs"),
-        exclude_ids: idList.describe("Skip technique IDs already tried by this or another agent"),
+        exclude_ids: idList.describe("Skip technique IDs already tried by this or another agent (single ID, comma-separated list or array)"),
         diverse_categories: z.boolean().optional().describe("Pick one per primary category first, then fill in rank order (default false)"),
         blast_radius: idList.describe("Allowed edit scopes, e.g. config-only, local-module, optimizer-loop"),
         exclude_blast_radius: idList.describe("Disallowed edit scopes, e.g. data-pipeline or distributed-kernel"),
@@ -401,6 +401,11 @@ export function createMcpServer(store: CatalogStore, assets?: StaticAssetProvide
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ compact, ...args }) => {
+      if (args.exclude_ids !== undefined) {
+        const ids = parseList(args.exclude_ids);
+        if (ids.includes("")) return errorResult("exclude_ids contains an empty technique ID.");
+        if (ids.length > 1) args.exclude_ids = ids;
+      }
       const info = retrievalParams(args, store);
       const result = store.recommendForSetup(info.applied_filters);
       const cards = result.recommendations;
