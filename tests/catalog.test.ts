@@ -551,13 +551,6 @@ describe("pretrain-index corpus & engine", () => {
         const report = await call("recommend_for_setup", { ...filters, budget_mode });
         assert.deepEqual(report, { ...expected, applied_filters: filters, resolved_aliases: { budget_mode: budget_mode + " -> wall-clock" } });
       }
-      for (const input of [exclude_ids.join(", "), [exclude_ids.slice(0, 2).join(","), exclude_ids[2]]]) {
-        const report = await call("recommend_for_setup", { ...filters, exclude_ids: input });
-        assert.deepEqual(report.stack_check.checked_ids, expected.stack_check.checked_ids);
-        assert.deepEqual(report.applied_filters.exclude_ids, exclude_ids);
-        assert.deepEqual(report.setup.exclude_ids, exclude_ids);
-      }
-      await call("recommend_for_setup", { exclude_ids: "qk-norm, ,muon-optimizer" }, /empty technique ID/);
       const first = await call("recommend_for_setup", { exclude_ids: exclude_ids[0], limit: 1, budget_mode: "wall-clock" });
       assert.deepEqual(first.stack_check.checked_ids, [exclude_ids[1]]);
       await call("recommend_for_setup", { budget_mode: "free" }, /Unknown budget_mode/);
@@ -570,6 +563,39 @@ describe("pretrain-index corpus & engine", () => {
           resolved_aliases: { budget_mode: "fixed-wallclock -> wall-clock" } });
       }
       assert.equal((await app.request(url + "maybe")).status, 400);
+    }
+  });
+
+  it("normalizes recommendation lists and rejects empty entries across REST and MCP", async () => {
+    const categories = ["optimizers", "schedules-batching", "data-curation"];
+    const scopes = ["config-only", "local-module", "optimizer-loop"];
+    const lists = {
+      category: categories, exclude_categories: categories,
+      blast_radius: scopes, exclude_blast_radius: scopes,
+      exclude_ids: db.recommendForSetup({ limit: 3 }).stack_check.checked_ids,
+    };
+    for (const app of [createApp(db, createNodeAssetProvider()), createApp(memStore, createBundleAssetProvider(bundle))]) {
+      const call = mcpClient(app);
+      for (const [key, ids] of Object.entries(lists)) {
+        const expected = db.recommendForSetup({ [key]: ids });
+        for (const input of [ids.join(", "), [ids.slice(0, 2).join(","), ids[2]]]) {
+          const report = await call("recommend_for_setup", { [key]: input });
+          assert.deepEqual(report.applied_filters[key], ids);
+          assert.deepEqual(report.setup[key], ids);
+          assert.deepEqual(report.stack_check.checked_ids, expected.stack_check.checked_ids);
+          const query = new URLSearchParams();
+          for (const value of [input].flat()) query.append(key, value);
+          const rest = await app.request("/api/v1/recommend?" + query);
+          assert.deepEqual(await rest.json(), expected);
+        }
+        const invalid = ids[0] + ", ," + ids[1];
+        const error = key === "exclude_ids" ? /exclude_ids contains an empty technique ID/ : new RegExp(key + ".*empty");
+        await call("recommend_for_setup", { [key]: invalid }, error);
+        await call("recommend_for_setup", { [key]: [ids[0], " "] }, error);
+        const res = await app.request("/api/v1/recommend?" + new URLSearchParams({ [key]: invalid }));
+        assert.equal(res.status, 400);
+        assert.match((await res.json()).error, error);
+      }
     }
   });
 
