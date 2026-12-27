@@ -64,6 +64,9 @@ SCALAR_INDEX_NAMES = {
 
 
 def is_fancy_or_boolean_subscript(slice_node: ast.AST) -> bool:
+    # In x[:, mask], one advanced index makes the entire selection a copy.
+    if isinstance(slice_node, ast.Tuple):
+        return any(is_fancy_or_boolean_subscript(axis) for axis in slice_node.elts)
     if isinstance(slice_node, (ast.Compare, ast.BoolOp, ast.List, ast.ListComp)):
         return True
     if isinstance(slice_node, ast.UnaryOp) and isinstance(slice_node.op, ast.Invert):
