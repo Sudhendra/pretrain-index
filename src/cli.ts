@@ -129,7 +129,7 @@ try {
     modality: flags.modality,
     scale: flags.scale,
     axis: flags.axis,
-    symptom: flags.symptom,
+    symptom: cmd === "diagnose" ? positionals[0] : flags.symptom,
     limit: parseIntegerFlag("limit", flags.limit, 1),
   }, db.taxonomy);
   if (cmd === "recommend") {
@@ -184,7 +184,7 @@ try {
       console.error("Missing symptom id (e.g. loss-spike)");
       process.exit(1);
     }
-    const res = db.diagnoseSymptom(symptom, setup.scale);
+    const res = db.diagnoseSymptom(setup.symptom!, setup.scale);
     if (asJson) {
       console.log(JSON.stringify({ ...res, ...info }, null, 2));
     } else {
