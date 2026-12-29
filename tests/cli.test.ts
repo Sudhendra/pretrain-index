@@ -197,6 +197,7 @@ describe("pretrain-index CLI argument parsing", () => {
       [["recommend", "--scale=small"], /tiny-speedrun \(<500M\).*frontier \(100B\+\)/],
       [["check-stack", "muon-optimizer", "--scale=small"], /Unknown scale/],
       [["search", "--step-overhead=fast"], /Unknown step_overhead/],
+      [["diagnose", "loss-spik"], /Unknown symptom "loss-spik".*loss-spike/],
     ] as const) {
       const result = runCli([...args]);
       assert.equal(result.status, 1);
