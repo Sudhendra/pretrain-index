@@ -69,6 +69,12 @@ sources:
   - title: "The Llama 3 Herd of Models"
     url: "https://arxiv.org/abs/2407.21783"
     kind: report
+  - title: "Qwen3.5 hybrid DeltaNet CP ignores packed-document boundaries"
+    url: "https://github.com/PrimeIntellect-ai/prime-rl/issues/3002"
+    kind: issue
+  - title: "Packed SFT replay supervises targets across document boundaries"
+    url: "https://github.com/allenai/Olmo-core/issues/976"
+    kind: issue
 ---
 
 ## Mechanism
@@ -107,10 +113,38 @@ def compute_doc_cu_seqlens_and_pos_ids(token_ids: torch.Tensor, eos_id: int):
 
 ## 100-Step Smoke Test
 
-- Pick a packed sequence `[Doc_A, <EOS>, Doc_B]`, corrupt every token inside `Doc_A`, and verify that **both** forward logits and gradients on `Doc_B` change by **exact `0.0`**! If `Doc_B` changes at all, either the attention mask or a `conv1d` / SSM state (in `mamba-2-structured-state-space` / `gated-deltanet-linear-attention`!) is leaking across `<EOS>`!
+**Check the loss first.** Pack independent documents `[a, b, EOS]` and `[c, d]`. A perfect attention mask still lets the logit at `EOS` train on `c` if labels shift across the boundary ([OLMo-core #976](https://github.com/allenai/Olmo-core/issues/976)). Keep `b → EOS` and drop `EOS → c`. Masking the wrong side can give the right count of three targets.
+
+Use token IDs `[0, 1, 2, 3, 4]` (EOS = 2), offsets `[0, 3, 5]` and local positions `[0, 1, 2, 0, 1]`. Run your collator and next-token loss on this fixture, substituting zero logits. For this FP32 check use plain mean cross-entropy over valid targets only, with no other masks, auxiliary losses, smoothing or external lookahead. At zero logits the gradient gives away exactly which targets got scored.
+
+```python
+import torch
+
+def check_packed_ce(loss_for_pack):
+    logits = torch.zeros(1, 5, 5, dtype=torch.float32, requires_grad=True)  # batch, time, vocab
+    grad, = torch.autograd.grad(loss_for_pack(logits), logits)
+    expected = torch.zeros_like(logits)
+    for pos, target in [(0, 1), (1, 2), (3, 4)]:
+        expected[0, pos] = 1 / 5  # uniform softmax
+        expected[0, pos, target] -= 1
+    torch.testing.assert_close(grad, expected / 3, rtol=1e-5, atol=1e-6)
+
+# Reference call. Replace this lambda with your actual label, shift and loss path.
+check_packed_ce(lambda z: torch.nn.functional.cross_entropy(
+    z[0], torch.tensor([1, 2, -100, 4, -100])
+))
+```
+
+With an internal shift, mask the label at position 3 (the first token of B). With pre-shifted targets, mask slot 2 and ignore the final slot if present. For four flat slots, pair `z[0, :-1]` with `[1, 2, -100, 4]`. To use your real vocabulary, adapt the IDs, expected pairs, device, last dimension and uniform probability (`1 / vocab_size`) together. A continuous stream may intentionally keep the boundary transition.
+
+**Check the model separately.** Before training, test a copy with your packed kernel, dropout off and no other cross-token coupling. Use nonzero output projections, a nonzero lag tap and slow state decay where applicable. Check offsets and positions. For chunked kernels, also end A just before, at and just after a chunk boundary, with B spanning the next one. Change A’s content with its length, EOS and B fixed. Compare B’s logits across runs. Also compare each document’s logits against that document alone. This catches a fixed separator leaking through a convolution.
+
+Project each document’s flattened FP32 logits onto a fixed random unit vector. Check for zero gradient at the other document’s post-embedding activations (include EOS). Use max absolute errors. At each tested shape and precision, compare an independent packed reference (e.g., eager block-diagonal attention and per-document convolution and state) with its own standalone runs. Before testing the candidate, set a positive logit tolerance with a small margin above the reference error. Set a positive gradient tolerance small relative to the within-document gradient of the same projection. Require both checks to pass.
+
+**Check sensitivity.** Disable one boundary at a time for attention, causal convolution and recurrent state as applicable. For each causal leak require both a change in B’s logits versus B alone and a gradient from B back to A above their respective tolerances (aim for 10× each). If a fault goes undetected, the test is inconclusive. Fast decay can hide a missing reset ([Prime-RL #3002](https://github.com/PrimeIntellect-ai/prime-rl/issues/3002)).
 
 ## Tradeoffs, Failure Modes & Scale Behavior
 
 - **Subtle SSM/Hybrid gotcha:** In hybrid Mamba-2 / Gated DeltaNet models (`hybrid-ssm-transformer-interleaving`), masking attention isn't enough—you must ALSO reset the recurrent state (`alpha_t = 0`) and zero out the `conv1d` buffer across `<EOS>` document boundaries!
-- **Cross-batch loss averaging bias:** Note that packed sequences vary in exact token count only if padded; with Best-Fit Packing, `< 1%` tail padding is masked via `ignore_index = -100`.
+- **Loss normalization.** With one-step targets confined to each segment and no external lookahead, `S` real tokens in `D` nonempty independent segments give `S - D` targets if every internal pair is scored. For a per-target mean with gradient-averaging DDP, first sum valid counts after masking across the update’s microbatches and data-parallel ranks. Scale each local loss sum by `dp_world_size / global_count` without another accumulation average. Skip a globally empty update. Otherwise keep empty microbatches in the backward pass, especially the final synchronized one. With all labels ignored, `reduction="sum"` gives a graph-connected zero for plain cross-entropy. An empty mean can be NaN. See [token-sum accumulation](../objectives-losses/token-sum-gradient-accumulation-fix.md).
 - **Conditional tradeoff with semantic / repo-level packing:** Applying strict per-document masking across 100% of tokens disables cross-document attention benefits of `in-context-pretraining-semantic-packing` (and multi-file `repository-level-code-packing-toposort`). These are **not** mutually exclusive—simply place `cu_seqlens` mask boundaries at **chain or repository boundaries** on those shards while keeping strict document boundaries on random-pack shards.
