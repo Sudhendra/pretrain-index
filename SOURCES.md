@@ -12,7 +12,7 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | Host | Canonical Sources |
 |---|---:|
 | `arxiv.org` | 635 |
-| `github.com` | 121 |
+| `github.com` | 123 |
 | `huggingface.co` | 99 |
 | `doi.org` | 50 |
 | `openai.com` | 35 |
@@ -67,9 +67,9 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | `thinkingmachines.ai` | 1 |
 | `tiiuae.github.io` | 1 |
 | `tridao.me` | 1 |
-| **Total** | **1122** |
+| **Total** | **1124** |
 
-## All 1122 Canonical Sources
+## All 1124 Canonical Sources
 
 | Source | Kind | Cited In |
 |---|---|---|
@@ -1009,6 +1009,7 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | [Oobleck: Resilient Distributed Training Using Pipeline Templates (SOSP '23)](https://github.com/SymbioticLab/Oobleck) | `repository` | [`checkpointless-elastic-fault-tolerance`](techniques/fault-tolerance-ops/checkpointless-elastic-fault-tolerance.md) |
 | [OpenAI Triton Repository](https://github.com/openai/triton) | `repository` | [`lab:openai`](labs/openai/README.md) |
 | [OpenAI Triton Repository](https://github.com/triton-lang/triton) | `repository` | [`triton-tile-compiler-kernel-codesign`](techniques/memory-activation-kernels/triton-tile-compiler-kernel-codesign.md) |
+| [Packed SFT replay supervises targets across document boundaries](https://github.com/allenai/Olmo-core/issues/976) | `issue` | [`document-packing-intra-doc-masking`](techniques/data-mixing-curriculum/document-packing-intra-doc-masking.md) |
 | [PR #416 (open, unmerged) — Stratified 256-LUT CPLM & Stage-4 LR cooldown (29.463 s)](https://github.com/KellerJordan/modded-nanogpt/pull/416) | `pull_request` | [`modded-nanogpt-speedrun`](recipes/modded-nanogpt-speedrun.md) |
 | [prime-diloco](https://github.com/PrimeIntellect-ai/prime-diloco) | `repository` | [`lab:prime-intellect`](labs/prime-intellect/README.md) |
 | [prime-rl: Async RL Training at Scale](https://github.com/PrimeIntellect-ai/prime-rl) | `repository` | [`lab:prime-intellect`](labs/prime-intellect/README.md) |
@@ -1016,6 +1017,7 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | [PyTorch Monarch Repository](https://github.com/meta-pytorch/monarch) | `repository` | [`lab:meta-fair`](labs/meta-fair/README.md) |
 | [PyTorch TorchFT: Fault-Tolerant Training Library](https://github.com/meta-pytorch/torchft) | `repository` | [`checkpointless-elastic-fault-tolerance`](techniques/fault-tolerance-ops/checkpointless-elastic-fault-tolerance.md) |
 | [pytorch/ao](https://github.com/pytorch/ao) | `repository` | [`kahan-summation-bf16-training`](techniques/low-precision-training/kahan-summation-bf16-training.md) |
+| [Qwen3.5 hybrid DeltaNet CP ignores packed-document boundaries](https://github.com/PrimeIntellect-ai/prime-rl/issues/3002) | `issue` | [`document-packing-intra-doc-masking`](techniques/data-mixing-curriculum/document-packing-intra-doc-masking.md) |
 | [RWKV-LM GitHub Repository](https://github.com/RWKV/RWKV-LM) | `repository` | [`rwkv-7-goose`](techniques/subquadratic-hybrids/rwkv-7-goose.md) |
 | [Sophia Official Repository](https://github.com/Liuhong99/Sophia) | `repository` | [`sophia-second-order-hessian`](techniques/optimizers/sophia-second-order-hessian.md) |
 | [THUDM CogView4 Repository](https://github.com/THUDM/CogView4) | `repository` | [`lab:zhipu-glm`](labs/zhipu-glm/README.md) |
