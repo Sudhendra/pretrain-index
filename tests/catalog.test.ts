@@ -573,6 +573,31 @@ describe("pretrain-index corpus & engine", () => {
     }
   });
 
+  it("accepts repeated and comma-separated search filters across REST and MCP", async () => {
+    const lists = {
+      category: ["optimizers", "schedules-batching", "data-curation"],
+      blast_radius: ["config-only", "local-module", "optimizer-loop"],
+    };
+    for (const app of [createApp(db, createNodeAssetProvider()), createApp(memStore, createBundleAssetProvider(bundle))]) {
+      const call = mcpClient(app);
+      for (const [key, ids] of Object.entries(lists)) {
+        const expected = db.searchTechniques({ [key]: ids });
+        const mixed = [ids.slice(0, 2).join(","), ids[2]];
+        const query = new URLSearchParams();
+        for (const value of mixed) query.append(key, value);
+        const rest = await app.request("/api/v1/techniques?" + query);
+        assert.equal(rest.status, 200);
+        assert.deepEqual(await rest.json(), expected);
+        const result = await call("search_techniques", { [key]: mixed });
+        assert.deepEqual(result.applied_filters[key], ids);
+        assert.deepEqual(result.items, expected.items);
+        await call("search_techniques", { [key]: [ids[0], " "] }, /empty/);
+        query.append(key, "");
+        assert.equal((await app.request("/api/v1/techniques?" + query)).status, 400);
+      }
+    }
+  });
+
   it("normalizes recommendation lists and rejects empty entries across REST and MCP", async () => {
     const categories = ["optimizers", "schedules-batching", "data-curation"];
     const scopes = ["config-only", "local-module", "optimizer-loop"];
